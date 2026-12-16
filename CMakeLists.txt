@@ -93,7 +93,7 @@ else()
     target_link_libraries(YurOTS PRIVATE wsock32 ws2_32 dbghelp)
 
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(LUA REQUIRED lua-5.1)
+    pkg_check_modules(LUA REQUIRED lua51)
     pkg_check_modules(LIBXML2 REQUIRED libxml-2.0)
     pkg_check_modules(ZLIB_PC REQUIRED zlib)
 

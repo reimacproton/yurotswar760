@@ -20,19 +20,19 @@ jobs:
       - name: Set up MSYS2 / MinGW-w64 x64
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-make
-            mingw-w64-x86_64-zlib
-            mingw-w64-x86_64-libxml2
-            mingw-w64-x86_64-lua51
-            mingw-w64-x86_64-boost
-            mingw-w64-x86_64-pkgconf
-            mingw-w64-x86_64-python
-            mingw-w64-x86_64-lua-compat-5.3
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-make
+            mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-libxml2
+            mingw-w64-ucrt-x86_64-lua51
+            mingw-w64-ucrt-x86_64-boost
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-openssl
 
       - name: Configure
         run: cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
@@ -59,13 +59,13 @@ jobs:
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item "build/YurOTS.exe" "$stage/YurOTS.exe"
 
-          # Runtime DLLs from runtime (historical release) and MSYS2 MinGW64 bin.
+          # Runtime DLLs from runtime (historical release) and MSYS2 UCRT64 bin.
           $runtimeDlls = @('lua5.dll','lualib5.dll','libxml2.dll','iconv.dll','zlib1.dll','msvcr80.dll','msvcp80.dll','dbghelp.dll')
           foreach ($d in $runtimeDlls) {
             $p = Join-Path "World War" $d
             if (Test-Path $p) { Copy-Item $p "$stage/$d" }
           }
-          $msysBin = "C:\msys64\mingw64\bin"
+          $msysBin = "C:\msys64\ucrt64\bin"
           $dllPatterns = @(
             'libgcc_s_seh-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll',
             'liblua*.dll', 'libxml2*.dll', 'libiconv*.dll', 'liblzma*.dll',
