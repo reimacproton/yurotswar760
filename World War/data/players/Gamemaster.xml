@@ -1,0 +1,23 @@
+﻿<?xml version="1.0"?>
+<player name="Gamemaster" account="20" sex="1" lookdir="2" exp="0" voc="0" level="1" access="8" cap="400">
+  <spawn x="32369" y="32241" z="7" />
+  <temple x="32369" y="32241" z="7" />
+  <skull type="0" kills="0" ticks="0" absolve="0" />
+  <health now="150" max="150" food="0" />
+  <mana now="0" max="0" spent="0" />
+  <look type="75" head="0" body="0" legs="0" feet="0" />
+  <skills>
+    <skill skillid="0" level="10" tries="0" />
+    <skill skillid="1" level="10" tries="0" />
+    <skill skillid="2" level="10" tries="0" />
+    <skill skillid="3" level="10" tries="0" />
+    <skill skillid="4" level="10" tries="0" />
+    <skill skillid="5" level="10" tries="0" />
+    <skill skillid="6" level="10" tries="0" />
+  </skills>
+  <spells />
+  <deaths />
+  <inventory />
+  <depots />
+  <storage />
+</player>
