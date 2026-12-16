@@ -184,6 +184,8 @@ public:
 	~Monsters();
 	
 	bool loadFromXml(const std::string &_datadir, bool reloading = false);
+	// YurOTS War 760: keep generic definitions available but prevent runtime spawns.
+	void clearSpawnDefinitions();
 	bool isLoaded(){return loaded;}	
 	bool reload();
 	

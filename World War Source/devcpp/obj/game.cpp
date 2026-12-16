@@ -591,7 +591,7 @@ void GameState::onAttackedCreature(Tile* tile, Creature *attacker, Creature* att
 
 		if(attackedplayer){
 			attackedplayer->onThingDisappear(attackedplayer,stackpos);
-			attackedplayer->die();        //handles exp/skills/maglevel loss
+			attackedplayer->die();        // War mode: no loss here; preSave() handles respawn/level reset
 		}
 		//remove creature
 		game->removeCreature(attackedCreature);

@@ -106,8 +106,8 @@ freepremmy = "yes"
 -- do you want premium players to wait in queue as others? (yes/no)
 queuepremmy = "yes"
 
--- how much % of {exp, mana, skill, eq, bp} do you lose when dying
-diepercent = {"7", "7", "7", "7", "100"}
+-- War mode: 10% of victim experience is awarded on PvP kills; no item/skill/mana loss on death.
+diepercent = {"10", "0", "0", "0", "0"}
 
 -- how many summons player can have
 maxsummons = 1

@@ -212,6 +212,16 @@ bool Monsters::loadFromXml(const std::string &_datadir,bool reloading /*= false*
 	return this->loaded;
 }
 
+// YurOTS War 760: no monster may be spawned/created at runtime.
+void Monsters::clearSpawnDefinitions()
+{
+	monsterNames.clear();
+	for (MonsterMap::iterator it = monsters.begin(); it != monsters.end(); ++it)
+		delete it->second;
+	monsters.clear();
+	loaded = false;
+}
+
 bool Monsters::reload()
 {
 	return loadFromXml(datadir, true);

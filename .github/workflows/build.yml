@@ -1,0 +1,106 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up MSYS2 / MinGW-w64 x64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-make
+            mingw-w64-x86_64-zlib
+            mingw-w64-x86_64-libxml2
+            mingw-w64-x86_64-lua51
+            mingw-w64-x86_64-boost
+            mingw-w64-x86_64-pkgconf
+            mingw-w64-x86_64-python
+
+      - name: Configure
+        run: cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Verify build output
+        run: |
+          test -f build/YurOTS.exe || { echo "missing YurOTS.exe"; exit 1; }
+          ls -l build/YurOTS.exe
+
+      - name: Run static repository tests
+        run: python tests/validate_repo.py
+
+      - name: Run Windows rule tests
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests/validate_war_rules.ps1
+
+      - name: Stage package
+        shell: pwsh
+        run: |
+          $stage = "stage/yurotswar760-windows-x64"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "build/YurOTS.exe" "$stage/YurOTS.exe"
+
+          # Runtime DLLs from runtime (historical release) and MSYS2 MinGW64 bin.
+          $runtimeDlls = @('lua5.dll','lualib5.dll','libxml2.dll','iconv.dll','zlib1.dll','msvcr80.dll','msvcp80.dll','dbghelp.dll')
+          foreach ($d in $runtimeDlls) {
+            $p = Join-Path "World War" $d
+            if (Test-Path $p) { Copy-Item $p "$stage/$d" }
+          }
+          $msysBin = "C:\msys64\mingw64\bin"
+          $dllPatterns = @(
+            'libgcc_s_seh-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll',
+            'liblua*.dll', 'libxml2*.dll', 'libiconv*.dll', 'liblzma*.dll',
+            'zlib1.dll', 'libz*.dll'
+          )
+          foreach ($pattern in $dllPatterns) {
+            Get-ChildItem $msysBin -Filter $pattern -File -ErrorAction SilentlyContinue |
+              ForEach-Object { Copy-Item $_.FullName "$stage/$($_.Name)" -Force }
+          }
+
+          Copy-Item "World War/config.lua" "$stage/config.lua.example"
+          Copy-Item "World War/data" "$stage/data" -Recurse -Force
+
+          # Remove private/admin account from public distribution package.
+          Remove-Item "$stage/data/accounts/20.xml" -ErrorAction SilentlyContinue
+          Remove-Item "$stage/data/players/Gamemaster.xml" -ErrorAction SilentlyContinue
+
+          # Keep no backups/temp/build artifacts in package.
+          Get-ChildItem $stage -Recurse -Force | Where-Object { $_.Name -match '\.o$|\.res$|Thumbs\.db|backup|original-' } | Remove-Item -Force -Recurse -ErrorAction SilentlyContinue
+
+          Copy-Item "docs/INSTALLATION.md" "$stage/INSTALAR.md" -ErrorAction SilentlyContinue
+          Copy-Item "docs/ADMINISTRATION.md" "$stage/ADMINISTRACAO.md" -ErrorAction SilentlyContinue
+          Copy-Item "README.md" "$stage/README.md" -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path "$stage/tools" | Out-Null
+          Copy-Item "tools/create_private_admin.py" "$stage/tools/create_private_admin.py" -ErrorAction SilentlyContinue
+
+      - name: Create ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "stage/yurotswar760-windows-x64/*" -DestinationPath "yurotswar760-windows-x64.zip" -Force
+          if (-not (Test-Path "yurotswar760-windows-x64.zip")) { throw "ZIP not created" }
+          Get-Item "yurotswar760-windows-x64.zip" | Select-Object FullName,Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yurotswar760-windows-x64
+          path: yurotswar760-windows-x64.zip
+          if-no-files-found: error

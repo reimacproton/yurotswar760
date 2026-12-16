@@ -1,56 +1,48 @@
-﻿# MAP AUDIT — YUROTS WAR 760
+# MAP AUDIT — YUROTS WAR 760
 
-Data: 2026-12-16 (auditoria/alterações locais, sem commit/push)
-Branch: `main`
-Escopo: `E:\Github\yurotswar760\World War\data\world` e referências de carregamento no código-fonte.
+Data: 2026-12-16 (auditoria/alterações locais, sem commit/push)  
+Branch: `main`  
+Escopo: `World War/data/world`, carregamento de mapa/spawn/NPC no código-fonte
 
-## Resumo executivo
-- `thais.otbm` **preservado integralmente** (hash/tamanho idênticos antes/depois).
-- `thais-spawn.xml` já estava vazio e permanece vazio.
-- `npc.xml` já estava vazio e permanece vazio.
-- `map.xml` continha centenas de spawns de monstros e foi neutralizado para `<spawns />` (backup preservado).
-- `raids.xml` continha raid com spawn de monstro e foi neutralizado para `<raids />`.
-- Resultado esperado em runtime para dados ativos: **0 monstros carregados por spawn/raid ativo** e **0 NPCs carregados**.
+## Preservação absoluta do OTBM
 
-## OTBM (referência definitiva)
-- Arquivo: `World War/data/world/thais.otbm`
-- Tamanho: `796594` bytes
-- SHA256: `BD3EA20F477C61AA56FBD033D333CC40C66C83FB529A2AABF8C0D68CD64A58AA`
-- Verificação: hash/tamanho idênticos ao estado pré-alteração (`backup/removed-active-20261216-054157/otbm-before.txt`).
-- Ação: **nenhuma modificação** (sem conversão, sem edição, sem substituição).
+- Arquivo: `World War/data/world/thais.otbm`.
+- Tamanho: `796594` bytes.
+- SHA256: `BD3EA20F477C61AA56FBD033D333CC40C66C83FB529A2AABF8C0D68CD64A58AA`.
+- Hash/tamanho idênticos ao registrado antes das alterações (`backup/removed-active-20261216-054157/otbm-before.txt`).
+- Nenhuma conversão, reimportação, redesenho, alteração de tiles, coordenadas, templos ou áreas de proteção foi realizada.
 
-## Evidências de carregamento (código)
-- `iomapotbm.cpp`: lê atributo OTBM `OTBM_ATTR_EXT_SPAWN_FILE` e define `map->spawnfile` para `<mapdir>/<spawnfile>`.
-- O binário `thais.otbm` contém strings `thais-spawn.xml` e `thais-house.xml` (indício consistente com referência interna de arquivos externos).
-- `otserv.cpp`: após carregar mapa OTBM, executa `SpawnManager::instance()->loadSpawnsXML(g_game.getSpawnFile())` quando o loader retorna `SPAWN_XML`.
-- `world/npc.xml` existe vazio; não foi encontrada evidência de carregamento automático de NPCs na inicialização auditada (além de arquivos de dados), mas o arquivo ativo permanece sem NPCs.
+## Carregamento real (evidência de código)
 
-## Arquivos de mundo auditados
-| Arquivo | Estado antes | Ação | Estado final |
-|---|---|---|---|
-| `thais.otbm` | Mapa OTBM existente (referência do projeto) | Nenhuma | Intacto/preservado |
-| `thais-spawn.xml` | `<spawns />` vazio | Nenhuma | Vazio |
-| `npc.xml` | `<npclist />` vazio | Nenhuma | Vazio |
-| `thais-house.xml` | Vazio/minimal | Nenhuma | Preservado |
-| `map.xml` | Continha muitos `<monster ...>` (Dwarf/Dragon/Giant Spider etc.) | Neutralizado | `<spawns />` vazio |
-| `raids.xml` | Continha raid "Orsh" com `<area monster="Orshabaal" ...>` | Neutralizado | `<raids />` vazio |
+- `World War/config.lua`: `mapkind = "otbm"` e `map = "data/world/thais.otbm"`.
+- `iomapotbm.cpp`: lê `OTBM_ATTR_EXT_SPAWN_FILE` e monta `map->spawnfile` a partir do diretório do mapa.
+- O binário `thais.otbm` contém a string `thais-spawn.xml` (referência externa de spawn).
+- `otserv.cpp`: para `SPAWN_XML`, executa `SpawnManager::instance()->loadSpawnsXML(g_game.getSpawnFile())`.
+- `thais-spawn.xml` permanece vazio: `<spawns />`.
+- `map.xml` foi neutralizado de centenas de `<monster ...>` para `<spawns />`.
+- `raids.xml` foi neutralizado de raid com `Orshabaal` para `<raids />`.
+- `npc.xml` permanece vazio (`<npclist>` sem entradas).
+- `WOLV_LOAD_NPC` foi removido de `Makefile.win` e do bloco de inicialização de NPCs em `otserv.cpp`; a compilação CMake também não define essa macro.
+- Não foi encontrado sistema automático de raids carregado na inicialização; mesmo assim o arquivo ativo foi neutralizado.
 
-## Verificação de conteúdo (ativa)
-- `map.xml`: sem `<monster`, sem `<npc` = **OK**
-- `thais-spawn.xml`: sem `<monster`, sem `<npc` = **OK**
-- `npc.xml`: sem `<npc` entries = **OK**
-- `raids.xml`: sem `<monster`, sem `<npc` = **OK**
+## Estado final dos arquivos de mundo
 
-## Monstros/NPCs (resultado)
-- Spawns de monstros ativos em XML de mundo: **0**.
-- Definições de raid com monstro ativas: **0**.
-- NPCs ativos: **0**.
-- Observação: definições de monstros/NPCs podem ainda existir em pastas de dados/biblioteca, mas não há fonte ativa de spawn/NPC no mundo auditada; o requisito operacional é atendido no estado atual dos dados ativos.
+| Arquivo | Ação | Estado final |
+|---|---|---|
+| `thais.otbm` | Nenhuma | Intacto |
+| `thais-spawn.xml` | Nenhuma (já vazio) | `<spawns />` |
+| `map.xml` | Neutralizado | `<spawns />` |
+| `npc.xml` | Nenhuma (já vazio) | `<npclist>` vazio |
+| `raids.xml` | Neutralizado | `<raids />` |
+| `thais-house.xml` | Nenhuma | Preservado |
 
-## Limitações / pendências de validação em runtime
-- Não foi executado boot real do servidor neste ambiente (sem compilar/executar aqui). A confirmação final de “zero monstros/NPCs no mundo” deve ser feita no carregamento real após build.
-- O loader OTBM usa o spawnfile referenciado pelo próprio OTBM; por isso `thais-spawn.xml` foi mantido vazio (compatível e seguro) e `map.xml` foi neutralizado para evitar qualquer uso acidental.
+## Resultado exigido
 
-## Backup
-- Backup completo original: `backup/original-20261216-054157/`
-- Arquivamento desta intervenção: `backup/removed-active-20261216-054157/` (inclui contas/players removidos do ativo e `otbm-before.txt`).
+- Spawns ativos de monstros em XML: **0**.
+- Raids ativos com monstros: **0**.
+- NPCs ativos/carregados: **0** (arquivo vazio + macro de carregamento removida).
+- Definições genéricas de monstros/NPCs podem permanecer na engine; não são carregadas no modo War.
+
+## Limitação
+
+- A confirmação final em runtime depende da execução do servidor compilado. Neste ambiente não há compilador instalado e o GitHub Actions ainda precisa validar o build. A auditoria estática e os testes de arquivos ativos estão aprovados.

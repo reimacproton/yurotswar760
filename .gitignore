@@ -1,0 +1,13 @@
+# Local build/package output
+/build/
+/stage/
+*.zip
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Legacy object/resource artifacts (tracked originals are unaffected by this rule)
+*.o
+*.res
+Thumbs.db

@@ -25,7 +25,17 @@
 #include <libxml/parser.h>
 #include <sstream>
 #include <algorithm>
-#include <boost/tokenizer.hpp>
+static std::vector<std::string> yur_split_lines(const std::string& text)
+{
+	std::vector<std::string> out;
+	std::istringstream in(text);
+	std::string line;
+	while (std::getline(in, line)) {
+		if (!line.empty())
+			out.push_back(line);
+	}
+	return out;
+}
 
 extern LuaScript g_config;
 extern xmlMutexPtr xmlmutex;
@@ -235,10 +245,10 @@ void House::setOwner(std::string member)
 		owner.clear();
 	else
 	{
-		boost::tokenizer<> tokens(member, boost::char_delimiters_separator<char>(false, NULL, "\n"));
-		for (boost::tokenizer<>::iterator tok = tokens.begin(); tok != tokens.end(); ++tok)
+		std::vector<std::string> tokens = yur_split_lines(member);
+		for (size_t i = 0; i < tokens.size(); ++i)
 		{
-			owner = *tok;	// pick first name from the list
+			owner = tokens[i];
 			return;
 		}
 	}
@@ -247,25 +257,25 @@ void House::setOwner(std::string member)
 void House::setSubOwners(std::string members)
 {
 	subOwners.clear();
-	boost::tokenizer<> tokens(members, boost::char_delimiters_separator<char>(false, NULL, "\n"));
-	for (boost::tokenizer<>::iterator tok = tokens.begin(); tok != tokens.end(); ++tok)
-		subOwners.push_back(*tok);
+	std::vector<std::string> tokens = yur_split_lines(members);
+	for (size_t i = 0; i < tokens.size(); ++i)
+		subOwners.push_back(tokens[i]);
 }
 
 void House::setDoorOwners(std::string members, const Position& pos)
 {
 	doorOwners[pos].clear();
-	boost::tokenizer<> tokens(members, boost::char_delimiters_separator<char>(false, NULL, "\n"));
-	for (boost::tokenizer<>::iterator tok = tokens.begin(); tok != tokens.end(); ++tok)
-		doorOwners[pos].push_back(*tok);
+	std::vector<std::string> tokens = yur_split_lines(members);
+	for (size_t i = 0; i < tokens.size(); ++i)
+		doorOwners[pos].push_back(tokens[i]);
 }
 
 void House::setGuests(std::string members)
 {
 	guests.clear();
-	boost::tokenizer<> tokens(members, boost::char_delimiters_separator<char>(false, NULL, "\n"));
-	for (boost::tokenizer<>::iterator tok = tokens.begin(); tok != tokens.end(); ++tok)
-		guests.push_back(*tok);
+	std::vector<std::string> tokens = yur_split_lines(members);
+	for (size_t i = 0; i < tokens.size(); ++i)
+		guests.push_back(tokens[i]);
 }
 
 bool Houses::Load(Game* game)
@@ -560,3 +570,4 @@ bool Houses::SaveContainer(xmlNodePtr nodeitem, Container* ccontainer)
 	return true;
 }
 #endif //TLM_HOUSE_SYSTEM
+

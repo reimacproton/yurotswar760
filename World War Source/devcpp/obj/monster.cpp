@@ -35,6 +35,9 @@ extern Monsters g_monsters;
 
 Monster* Monster::createMonster(const std::string& name, Game* game)
 {
+	// YurOTS War 760: no monster may exist in this world.
+	return NULL;
+
 	unsigned long id = g_monsters.getIdByName(name);
 	if(!id){
 		return NULL;

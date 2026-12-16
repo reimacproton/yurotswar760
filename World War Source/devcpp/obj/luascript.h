@@ -23,12 +23,7 @@
 #define __LUASCRIPT_H__
 
 #include <string>
-extern "C"
-{
-#include <lua.h>
-#include <lauxlib.h>
-#include <lualib.h>
-}
+#include "lua50_compat.h"
 
 extern "C" struct lua_State;
 

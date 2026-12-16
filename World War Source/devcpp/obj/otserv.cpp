@@ -25,6 +25,7 @@
 #include <iomanip>
 #include <sstream>
 #include <ctime>
+#include <functional> // std::mem_fun (legacy C++98 scheduler tasks)
 
 #include "otsystem.h"
 #include "networkmessage.h"
@@ -589,14 +590,8 @@ int main(int argc, char *argv[])
 	std::cout << "[done]" << std::endl;
 #endif //TR_SUMMONS
 
-	// load monster data
-	std::cout << ":: Loadding monsters.xml...         ";
-	if(!g_monsters.loadFromXml(g_config.getGlobalString("datadir")))
-	{
-		ErrorMessage("Could not load monsters/monsters.xml!");
-		return -1;
-	}
-	std::cout << "[done]" << std::endl;
+	// YurOTS War 760: monster loading is disabled; no monster may exist in this world.
+	std::cout << ":: Monsters disabled (War mode)..." << std::endl;
 
 	std::string worldtype = g_config.getGlobalString("worldtype");
 	std::transform(worldtype.begin(), worldtype.end(), worldtype.begin(), upchar);
@@ -651,15 +646,7 @@ int main(int argc, char *argv[])
 	std::cout << "Loaded in " << t << " s" << std::endl;
 #endif
 
-#ifdef WOLV_LOAD_NPC
-	std::cout << ":: Loading npc.xml...               ";
-	if (!g_game.loadNpcs())
-	{
-		ErrorMessage("Could not load npc.xml!");
-		return -1;
-	}
-	std::cout << "[done]" << std::endl;
-#endif
+// YurOTS War 760: NPC loading disabled (WOLV_LOAD_NPC removed from build); npc.xml is empty.
 
 #ifdef TLM_SERVER_SAVE
 	if (g_config.getGlobalNumber("autosave") > 0)

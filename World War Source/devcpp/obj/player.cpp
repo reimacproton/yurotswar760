@@ -1229,49 +1229,10 @@ int Player::getLookCorpse(){
 
 void Player::dropLoot(Container *corpse)
 {
-#ifdef TLM_SKULLS_PARTY
-	if (skullType == SKULL_RED)
-	{
-		for (int slot = 0; slot < 11; slot++)
-		{
-			if (items[slot])
-			{
-				corpse->addItem(items[slot]);
-				items[slot] = NULL;
-			}
-		}
-		return;
-	}
-#endif //TLM_SKULLS_PARTY
-
-#ifdef YUR_AOL
-	if (items[SLOT_NECKLACE] && items[SLOT_NECKLACE]->getID() == ITEM_AOL)
-	{
-		removeItemInventory(SLOT_NECKLACE);
-		return;
-	}
-#endif //YUR_AOL
-
-	for (int slot = 0; slot < 11; slot++)
-	{
-		Item *item = items[slot];
-		if (!item)
-			continue;
-
-		if (dynamic_cast<Container*>(item))
-		{
-			if (random_range(1, 100) <= g_config.DIE_PERCENT_BP)
-			{
-				corpse->addItem(item);
-				items[slot] = NULL;
-			}
-		}
-		else if (random_range(1, 100) <= g_config.DIE_PERCENT_EQ)
-		{
-			corpse->addItem(item);
-			items[slot] = NULL;
-		}
-	}
+	// YurOTS War 760: war server keeps player items/equipment on death.
+	// Do not drop backpack/equipment and do not consume AOL on death.
+	(void)corpse;
+	return;
 }
 
 fight_t Player::getFightType()
@@ -1844,112 +1805,59 @@ unsigned long Player::getIP() const
 
 void Player::die()
 {
-	//Magic Level downgrade
-	unsigned long sumMana = 0;
-	long lostMana = 0;
-	for (int i = 1; i <= maglevel; i++) {              //sum up all the mana
-		sumMana += getReqMana(i, vocation);
-	}
-
-	sumMana += manaspent;
-
-	lostMana = (long)(sumMana * g_config.DIE_PERCENT_MANA/100.0);   //player loses 10% of all spent mana when he dies
-
-    while(lostMana > manaspent){
-		lostMana -= manaspent;
-		manaspent = getReqMana(maglevel, vocation);
-		maglevel--;
-	}
-	manaspent -= lostMana;
-	//End Magic Level downgrade
-
-	//Skill loss
-	long lostSkillTries;
-	unsigned long sumSkillTries;
-	for (int i = 0; i <= 6; i++) {  //for each skill
-		lostSkillTries = 0;         //reset to 0
-		sumSkillTries = 0;
-
-		for (unsigned c = 11; c <= skills[i][SKILL_LEVEL]; c++) { //sum up all required tries for all skill levels
-			sumSkillTries += getReqSkillTries(i, c, vocation);
-		}
-
-		sumSkillTries += skills[i][SKILL_TRIES];
-
-		lostSkillTries = (long) (sumSkillTries * g_config.DIE_PERCENT_SKILL/100.0);           //player loses 10% of his skill tries
-
-		while(lostSkillTries > (long)skills[i][SKILL_TRIES]){
-			lostSkillTries -= skills[i][SKILL_TRIES];
-			skills[i][SKILL_TRIES] = getReqSkillTries(i, skills[i][SKILL_LEVEL], vocation);
-			if(skills[i][SKILL_LEVEL] > 10){
-				skills[i][SKILL_LEVEL]--;
-			}
-			else{
-				skills[i][SKILL_LEVEL] = 10;
-				skills[i][SKILL_TRIES] = 0;
-				lostSkillTries = 0;
-				break;
-			}
-		}
-		skills[i][SKILL_TRIES] -= lostSkillTries;
-	}
-	//End Skill loss
-
-	//Level Downgrade
-	long newLevel = level;
-	while((experience - getLostExperience()) < getExpForLv(newLevel)) //0.1f is also used in die().. maybe we make a little function for exp-loss?
-	{
-		if(newLevel > 1)
-			newLevel--;
-		else
-			break;
-	}
-
-	if(newLevel != level)
-	{
-		std::stringstream lvMsg;
-		lvMsg << "You were downgraded from level " << level << " to level " << newLevel << ".";
-		client->sendTextMessage(MSG_ADVANCE, lvMsg.str().c_str());
-
-	}
+	// YurOTS War 760: no ML/skill downgrade on death.
+	// Respawn/reset is handled in preSave() (War mode).
 }
 
 void Player::preSave()
 {
 	if (health <= 0)
 	{
-		health = healthmax;
+		// YurOTS War 760: respawn at team temple/master position and reset to base level.
+		// Keep items/equipment, keep team association (lookfeet/account), no exp/skill/ml loss.
 		pos.x = masterPos.x;
 		pos.y = masterPos.y;
 		pos.z = masterPos.z;
 
-		experience -= getLostExperience(); //(int)(experience*0.1f);        //0.1f is also used in die().. maybe we make a little function for exp-loss?
+		// Preserve historical War base levels by vocation (inferred from existing team player data).
+		// voc 1/2 Sorc/Druid: 60, voc 3 Paladin: 80, voc 4 Knight: 80. Others fallback to 8.
+		int currentLevel = (int)level;
+		int baseLevel = 8;
+		switch ((int)vocation) {
+			case 1:
+			case 2: baseLevel = 60; break;
+			case 3:
+			case 4: baseLevel = 80; break;
+			default: baseLevel = (currentLevel < 8 ? currentLevel : 8); break;
+		}
+		// Death must never level a player up.
+		if (currentLevel < baseLevel)
+			baseLevel = currentLevel;
 
-		while(experience < getExpForLv(level))
-		{
-			if(level > 1)
-				level--;
-			else
-				break;
-
-			// This checks (but not the downgrade sentences) aren't really necesary cause if the
-			// player has a "normal" hp,mana,etc when he gets level 1 he will not lose more
-			// hp,mana,etc... but here they are :P
-			if ((healthmax -= g_config.HP_GAIN[(int)vocation]) < 0) //This could be avoided with a proper use of unsigend int
-				healthmax = 0;
-
-			health = healthmax;
-
-			if ((manamax -= g_config.MANA_GAIN[(int)vocation]) < 0) //This could be avoided with a proper use of unsigend int
+		if (currentLevel > baseLevel) {
+			// Use the engine's own per-level gains instead of inventing absolute base stats.
+			int levelsLost = currentLevel - baseLevel;
+			healthmax -= g_config.HP_GAIN[(int)vocation] * levelsLost;
+			manamax -= g_config.MANA_GAIN[(int)vocation] * levelsLost;
+			if (healthmax < 1)
+				healthmax = 1;
+			if (manamax < 0)
 				manamax = 0;
 
-			mana = manamax;
-
-			if ((capacity -= g_config.CAP_GAIN[(int)vocation]) < 0) //This could be avoided with a proper use of unsigend int
-				capacity = 0.0;
+			level = (uint32_t)baseLevel;
+			level_percent = 0;
+			experience = getExpForLv(baseLevel);
+		} else if (currentLevel == baseLevel) {
+			experience = getExpForLv(baseLevel);
+			level_percent = 0;
 		}
+		// Capacity is intentionally preserved so inventory/equipment remain usable.
+		health = healthmax;
+		mana = manamax;
+		// YurOTS War 760: preserve magic level/skills/spells/items/team.
 	}
 }
+
 
 void Player::kickPlayer()
 {
@@ -2903,3 +2811,4 @@ void Player::sendBox(Creature *c)
      client->sendBox(c);
 }
 #endif //TDS_BOX
+
