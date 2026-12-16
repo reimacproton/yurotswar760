@@ -28,10 +28,11 @@ jobs:
             mingw-w64-x86_64-make
             mingw-w64-x86_64-zlib
             mingw-w64-x86_64-libxml2
-            mingw-w64-x86_64-lua
+            mingw-w64-x86_64-lua51
             mingw-w64-x86_64-boost
             mingw-w64-x86_64-pkgconf
             mingw-w64-x86_64-python
+            mingw-w64-x86_64-lua-compat-5.3
 
       - name: Configure
         run: cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
