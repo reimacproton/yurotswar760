@@ -29,11 +29,12 @@ jobs:
             mingw-w64-x86_64-zlib
             mingw-w64-x86_64-libxml2
             mingw-w64-ucrt-x86_64-lua
-            mingw-w64-x86_64-lua50-compat
-            mingw-w64-ucrt-x86_64-boost mingw-w64-ucrt-x86_64-boost-devel
-            mingw-w64-ucrt-x86_64-boost mingw-w64-ucrt-x86_64-boost-devel-files
+            
+            mingw-w64-ucrt-x86_64-boost 
+            mingw-w64-ucrt-x86_64-boost
             mingw-w64-x86_64-pkgconf
             mingw-w64-x86_64-python
+            mingw-w64-ucrt-x86_64-openssl
 
       - name: Configure
         run: cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
